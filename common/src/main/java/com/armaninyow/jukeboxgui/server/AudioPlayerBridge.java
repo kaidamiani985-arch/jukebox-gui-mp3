@@ -163,6 +163,11 @@ public final class AudioPlayerBridge {
             result(player, pos, false, "Open a jukebox first.", DiscResultPayload.SOUND_ERROR);
             return;
         }
+        if (action == DiscActionPayload.Action.CANCEL) {
+            menu.setPending(null);
+            result(player, pos, true, "Upload cancelled.", DiscResultPayload.SOUND_NONE);
+            return;
+        }
         if (!menu.getOutput().isEmpty()) {
             result(player, pos, false, "Take the finished disc out first.", DiscResultPayload.SOUND_ERROR);
             return;

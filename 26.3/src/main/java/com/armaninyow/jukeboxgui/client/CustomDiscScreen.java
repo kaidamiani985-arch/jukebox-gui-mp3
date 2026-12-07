@@ -12,7 +12,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
@@ -81,13 +80,13 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
         this.uploadButton = Button.builder(Component.literal("Upload MP3"), button -> requestUpload())
             .bounds(x + 8, y + 68, 160, 20)
             .build();
-        this.renameButton = Button.builder(Component.literal("Rename — 1 level"),
+        this.renameButton = Button.builder(Component.literal("Rename — 1"),
                 button -> sendAction(DiscActionPayload.Action.RENAME))
             .bounds(x + 8, y + 92, 76, 20)
             .build();
         this.revertButton = Button.builder(Component.literal("Revert — Free"),
                 button -> sendAction(DiscActionPayload.Action.REVERT))
-            .bounds(x + 92, y + 92, 76, 20)
+            .bounds(x + 88, y + 92, 80, 20)
             .build();
 
         this.addRenderableWidget(this.uploadButton);
@@ -150,10 +149,14 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
             : this.minecraft.player.experienceLevel;
         int cost = APPLY_COST + (nameChanged ? RENAME_COST : 0);
 
-        this.uploadButton.active = hasDisc && outputEmpty && !waiting && xpLevel >= cost;
-        this.uploadButton.setMessage(Component.literal(waiting
-            ? "Waiting for upload…"
-            : "Upload MP3 — " + cost + (cost == 1 ? " level" : " levels")));
+        if (waiting) {
+            this.uploadButton.active = true;
+            this.uploadButton.setMessage(Component.literal("Cancel upload"));
+        } else {
+            this.uploadButton.active = hasDisc && outputEmpty && xpLevel >= cost;
+            this.uploadButton.setMessage(Component.literal(
+                "Upload MP3 — " + cost + (cost == 1 ? " level" : " levels")));
+        }
         this.renameButton.active = custom && outputEmpty && !waiting && nameChanged && xpLevel >= RENAME_COST;
         this.revertButton.active = custom && outputEmpty && !waiting;
         this.nameField.setEditable(hasDisc && !waiting);
@@ -169,6 +172,11 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
 
     private void requestUpload() {
         if (waiting) {
+            waiting = false;
+            urlReceived = false;
+            ClientPlayNetworking.send(new DiscActionPayload(
+                this.menu.getPos(), DiscActionPayload.Action.CANCEL, ""));
+            showMessage("Upload cancelled.", ChatFormatting.GRAY);
             return;
         }
         waiting = true;
@@ -191,7 +199,11 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
                 return;
             }
             urlReceived = true;
-            ConfirmLinkScreen.confirmLinkNow(this, uri);
+            if (!clickUrlAction(this.minecraft, this, uri)) {
+                waiting = false;
+                urlReceived = false;
+                showMessage("Enable chat links to open the upload page.", ChatFormatting.RED);
+            }
         } catch (IllegalArgumentException exception) {
             waiting = false;
             showMessage("Upload link is invalid.", ChatFormatting.RED);

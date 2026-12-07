@@ -11,7 +11,8 @@ public record DiscActionPayload(BlockPos pos, Action action, String name) implem
 
     public enum Action {
         RENAME,
-        REVERT
+        REVERT,
+        CANCEL
     }
 
     public static final Identifier DISC_ACTION_ID =
