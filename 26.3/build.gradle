@@ -1,0 +1,27 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+apply from: rootProject.file('shared.gradle')
+
+dependencies {
+	compileOnly files("libs/audioplayer-fabric-2.5.2+26.3.jar")
+}
+
+sourceSets {
+	main {
+		java {
+			srcDirs = [
+				file('src/main/java'),
+				rootProject.file('common/src/main/java')
+			]
+		}
+		resources {
+			srcDirs = [
+				file('src/main/resources'),
+				rootProject.file('common/src/main/resources')
+			]
+		}
+	}
+}

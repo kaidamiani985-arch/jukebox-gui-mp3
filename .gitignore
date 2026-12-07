@@ -1,0 +1,7 @@
+build/
+.gradle/
+.gradle-cache/
+.DS_Store
+*.log
+26.3/libs/*.jar
+!26.3/libs/README.md

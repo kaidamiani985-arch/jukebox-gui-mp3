@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.armaninyow.jukeboxgui.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "com.armaninyow.jukeboxgui.mixin.JukeboxMixinPlugin",
+  "client": [
+    "SoundEngineMixin",
+    "SoundEngineAccessor",
+    "SoundManagerAccessor",
+    "LevelEventHandlerMixin"
+  ],
+  "mixins": [
+    "JukeboxSongPlayerMixin",
+    "JukeboxBlockEntityMixin",
+    "ApplyCommandsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

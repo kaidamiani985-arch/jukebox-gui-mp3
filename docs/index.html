@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Jukebox GUI MP3 — custom music discs from your own uploads for Minecraft 26.3 Fabric.">
+  <title>Jukebox GUI MP3 — Minecraft 26.3 Fabric</title>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-head">
+    <a class="brand" href="#top">
+      <img src="icon.png" alt="" width="28" height="28">
+      <span>Jukebox GUI <b>MP3</b></span>
+    </a>
+    <nav>
+      <a href="#requirements">Requirements</a>
+      <a href="#install">Install</a>
+      <a href="#use">Use</a>
+      <a href="#troubleshooting">Troubleshooting</a>
+      <a class="nav-gh" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Fabric · Minecraft 26.3</span>
+        <h1>Music discs,<br><span>from your own MP3s.</span></h1>
+        <p class="lede">Shift-click a jukebox, put a disc in the slot, upload a track, and apply it. The server takes <strong>10 XP levels</strong> per disc. No cheats or op required.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest/download/jukeboxgui-26.3-4.3.0-mp3.jar">Download jar</a>
+          <a class="button ghost" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3">View source</a>
+        </div>
+        <p class="fine">9.0 MB · client + server · same jar on both sides</p>
+      </div>
+
+      <aside class="release-card">
+        <div class="release-head">
+          <img src="icon.png" alt="" width="42" height="42">
+          <div>
+            <span class="eyebrow">Latest release</span>
+            <strong>4.3.0-mp3</strong>
+          </div>
+          <span class="tag">26.3</span>
+        </div>
+        <dl class="release-meta">
+          <div><dt>Loader</dt><dd>Fabric</dd></div>
+          <div><dt>Java</dt><dd>25</dd></div>
+          <div><dt>Size</dt><dd>9.0 MB</dd></div>
+          <div><dt>Cost</dt><dd>10 levels</dd></div>
+        </dl>
+        <a class="button primary wide" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest/download/jukeboxgui-26.3-4.3.0-mp3.jar">Download 4.3.0-mp3</a>
+        <a class="small-link" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases">All releases →</a>
+        <code class="hash">SHA-256 67271c145a3fb1c6038e37dc3ef9375638d9c5f81deab3c4b9af7db5b4350c3a</code>
+      </aside>
+    </section>
+
+    <section class="feature-strip" aria-label="Features">
+      <div><span class="feature-kicker">01</span><strong>In-jukebox GUI</strong><span>Shift-right-click a jukebox.</span></div>
+      <div><span class="feature-kicker">02</span><strong>Own uploads only</strong><span>Filtered by your player UUID.</span></div>
+      <div><span class="feature-kicker">03</span><strong>10 XP levels</strong><span>Charged on the server, on success.</span></div>
+      <div><span class="feature-kicker">04</span><strong>No bypass</strong><span>Players can’t use the apply command.</span></div>
+    </section>
+
+    <section id="requirements" class="section">
+      <div class="section-head">
+        <span class="eyebrow">Before you start</span>
+        <h2>Requirements</h2>
+        <p>This is a client + server mod. It is not a resource pack or datapack — those can’t open a custom screen or take XP.</p>
+      </div>
+      <div class="requirements">
+        <div class="req"><span>Game</span><strong>Minecraft 26.3</strong></div>
+        <div class="req"><span>Loader</span><strong>Fabric Loader 0.19.5+</strong></div>
+        <div class="req"><span>API</span><strong>Fabric API</strong></div>
+        <div class="req"><span>Java</span><strong>Java 25</strong></div>
+        <div class="req"><span>Server audio</span><strong>AudioPlayer 2.5.2+26.3</strong></div>
+        <div class="req"><span>Client audio</span><strong>Simple Voice Chat</strong></div>
+        <div class="req"><span>This mod</span><strong>Server + every client</strong></div>
+        <div class="req"><span>In game</span><strong>A music disc</strong></div>
+      </div>
+      <p class="note">Remove the original <strong>Jukebox GUI</strong> jar if you have it. This fork replaces it. Clients do <strong>not</strong> need AudioPlayer — that stays server-side.</p>
+    </section>
+
+    <section id="install" class="section">
+      <div class="section-head">
+        <span class="eyebrow">Setup</span>
+        <h2>Install</h2>
+      </div>
+      <div class="two-col">
+        <article class="step-card">
+          <div class="step-top"><span class="step-no">Client</span><span class="tag">every player</span></div>
+          <ol>
+            <li>Close Minecraft.</li>
+            <li>Remove the original <code>jukeboxgui</code> jar.</li>
+            <li>Put <code>jukeboxgui-26.3-4.3.0-mp3.jar</code> in <code>.minecraft/mods</code>.</li>
+            <li>Keep <strong>Fabric API</strong> and <strong>Simple Voice Chat</strong> installed.</li>
+            <li>Launch 26.3 and join the server.</li>
+          </ol>
+        </article>
+        <article class="step-card">
+          <div class="step-top"><span class="step-no">Server</span><span class="tag">owner</span></div>
+          <ol>
+            <li>Install <strong>AudioPlayer 2.5.2+26.3</strong> and Simple Voice Chat.</li>
+            <li>Enable AudioPlayer’s upload web server (<code>run_web_server=true</code>) and set its public <code>url</code> in <code>webserver.properties</code>.</li>
+            <li>Put the same <strong>Jukebox GUI MP3</strong> jar in the server’s <code>mods</code> folder.</li>
+            <li>Restart with no players online during the first install.</li>
+            <li>Every player who wants the MP3 screen needs the client jar. Players without it fall back to the vanilla jukebox instead of crashing.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <section id="use" class="section">
+      <div class="section-head">
+        <span class="eyebrow">In game</span>
+        <h2>Use</h2>
+      </div>
+      <div class="use-grid">
+        <div class="use-step"><span>1</span><div><strong>Shift-right-click a jukebox</strong><p>The Jukebox GUI opens.</p></div></div>
+        <div class="use-step"><span>2</span><div><strong>Put a music disc in the slot</strong><p>This is the disc that will be overwritten.</p></div></div>
+        <div class="use-step"><span>3</span><div><strong>Click MP3</strong><p>The custom disc screen opens.</p></div></div>
+        <div class="use-step"><span>4</span><div><strong>Upload MP3</strong><p>Click the link sent in chat, upload the file, then click Refresh.</p></div></div>
+        <div class="use-step"><span>5</span><div><strong>Select your track</strong><p>Only your own uploads are listed.</p></div></div>
+        <div class="use-step"><span>6</span><div><strong>Apply — 10 levels</strong><p>The server applies the audio and deducts the levels.</p></div></div>
+      </div>
+    </section>
+
+    <section class="xp-band">
+      <div>
+        <span class="eyebrow">The cost</span>
+        <h2>10 XP levels per disc.</h2>
+        <p>Not 10 points. Ten full levels, taken by the server code — no <code>/xp</code> command, no cheats, no op.</p>
+      </div>
+      <ul>
+        <li>Apply is disabled under 10 levels.</li>
+        <li>Failed applies don’t charge.</li>
+        <li>Uploading is free.</li>
+        <li>The disc keeps its item and gets the custom audio.</li>
+        <li><code>/audioplayer apply</code> is blocked for players, including ops.</li>
+        <li>Console / RCON can still apply for admin recovery.</li>
+      </ul>
+    </section>
+
+    <section id="troubleshooting" class="section">
+      <div class="section-head">
+        <span class="eyebrow">If something is off</span>
+        <h2>Troubleshooting</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Shift-click opens the vanilla jukebox</summary><p>The client jar isn’t installed, or the original Jukebox GUI is still present. Remove the original and use this jar on the client.</p></details>
+        <details><summary>There’s no MP3 button</summary><p>You’re running the wrong jar. Check the mod list for <code>jukeboxgui 4.3.0-mp3</code>.</p></details>
+        <details><summary>The upload link doesn’t open</summary><p>AudioPlayer’s upload web server is off or its <code>url</code> isn’t set. The link is sent to chat by the MP3 screen; configure <code>webserver.properties</code> and make sure players can reach it.</p></details>
+        <details><summary>No custom audio</summary><p>Custom audio streams through <strong>Simple Voice Chat</strong>. The client needs SVC installed and voice enabled. AudioPlayer stays on the server.</p></details>
+        <details><summary>Apply is greyed out</summary><p>You need a music disc in the jukebox slot and at least 10 XP levels.</p></details>
+        <details><summary>My friends don’t have the jar</summary><p>They can still use the vanilla jukebox. The server detects the missing channel and does not open a broken custom menu. To use MP3 discs, they need the same client jar.</p></details>
+        <details><summary>Can I use a resource pack instead?</summary><p>No. A resource pack can change textures and sounds, but it can’t detect a shift-click, open this screen, list uploads, modify a disc, or take XP. Those require the mod.</p></details>
+      </div>
+    </section>
+
+    <section class="credits">
+      <p><strong>Jukebox GUI MP3</strong> is a CC0 fork of <a href="https://github.com/armaninyow/Jukebox-GUI">Jukebox GUI</a> by Armaninyow. <a href="https://modrinth.com/mod/audioplayer">AudioPlayer</a> and <a href="https://modrinth.com/mod/simple-voice-chat">Simple Voice Chat</a> are by henkelmax and are not bundled. The AudioPlayer jar is a compile-only dependency for building from source.</p>
+      <p><a href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3">Source</a> · <a href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases">Releases</a> · <a href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/blob/main/LICENSE">CC0-1.0</a></p>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <span>Minecraft 26.3 · Fabric</span>
+    <span>Not affiliated with Mojang or Microsoft.</span>
+  </footer>
+</body>
+</html>
