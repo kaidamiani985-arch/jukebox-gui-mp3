@@ -30,7 +30,7 @@
         <h1>A custom disc,<br><span>without the clutter.</span></h1>
         <p class="lede">Shift-click a jukebox. Put a disc in the left slot, upload your MP3, and take the finished disc from the right slot. <strong>10 XP levels.</strong> Rename it for one more. Revert any time for free.</p>
         <div class="hero-actions">
-          <a class="button primary" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest/download/jukeboxgui-26.3-4.3.0-mp3.2.jar">Download jar</a>
+          <a class="button primary" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest/download/jukeboxgui-26.3-4.3.0-mp3.3.jar">Download jar</a>
           <a class="button ghost" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3">View source</a>
         </div>
         <p class="fine">9.0 MB · client + server · same jar on both sides</p>
@@ -41,7 +41,7 @@
           <img src="icon.png" alt="" width="42" height="42">
           <div>
             <span class="eyebrow">Latest release</span>
-            <strong>4.3.0-mp3.2</strong>
+            <strong>4.3.0-mp3.3</strong>
           </div>
           <span class="tag">26.3</span>
         </div>
@@ -51,9 +51,9 @@
           <div><dt>Size</dt><dd>9.0 MB</dd></div>
           <div><dt>Audio</dt><dd>10 levels</dd></div>
         </dl>
-        <a class="button primary wide" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest/download/jukeboxgui-26.3-4.3.0-mp3.2.jar">Download 4.3.0-mp3.2</a>
+        <a class="button primary wide" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest/download/jukeboxgui-26.3-4.3.0-mp3.3.jar">Download 4.3.0-mp3.3</a>
         <a class="small-link" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases">All releases →</a>
-        <code class="hash">SHA-256 c6e5e67f5c84d33e68241edd6083a46b4a7e4aebf8b73586bf28e93bc00c1818</code>
+        <code class="hash">SHA-256 f1aa006019238e1264d38cf30ddc47a6e8d5154251b61f3eaf7f1cd3187ba29f</code>
       </aside>
     </section>
 
@@ -94,7 +94,7 @@
           <ol>
             <li>Close Minecraft.</li>
             <li>Remove the original <code>jukeboxgui</code> jar.</li>
-            <li>Put <code>jukeboxgui-26.3-4.3.0-mp3.2.jar</code> in <code>.minecraft/mods</code>.</li>
+            <li>Put <code>jukeboxgui-26.3-4.3.0-mp3.3.jar</code> in <code>.minecraft/mods</code>.</li>
             <li>Keep <strong>Fabric API</strong> and <strong>Simple Voice Chat</strong> installed.</li>
             <li>Launch 26.3 and join the server.</li>
           </ol>
@@ -121,7 +121,7 @@
         <div class="use-step"><span>1</span><div><strong>Shift-right-click a jukebox</strong><p>The custom disc screen opens.</p></div></div>
         <div class="use-step"><span>2</span><div><strong>Put a disc in the left slot</strong><p>This is the disc that will be overwritten.</p></div></div>
         <div class="use-step"><span>3</span><div><strong>Rename it if you want</strong><p>The field is pre-filled. Renaming adds 1 level.</p></div></div>
-        <div class="use-step"><span>4</span><div><strong>Click Upload MP3</strong><p>The upload page opens in your browser.</p></div></div>
+        <div class="use-step"><span>4</span><div><strong>Click Upload MP3</strong><p>The upload page opens in your browser. It has one Upload button: MP3/WAV files upload directly, other audio is converted first.</p></div></div>
         <div class="use-step"><span>5</span><div><strong>Upload the file</strong><p>Keep the screen open. The finished disc appears on the right. The button becomes Cancel upload while it waits.</p></div></div>
         <div class="use-step"><span>6</span><div><strong>Take the disc</strong><p>It plays in any jukebox. A note confirms it’s done.</p></div></div>
       </div>
@@ -153,9 +153,9 @@
       </div>
       <div class="faq">
         <details><summary>Shift-click opens the vanilla jukebox</summary><p>The client jar isn’t installed, or the original Jukebox GUI is still present. Remove the original and use this jar on the client.</p></details>
-        <details><summary>There’s no two-slot screen</summary><p>You’re running the wrong jar. Check the mod list for <code>jukeboxgui 4.3.0-mp3.2</code>.</p></details>
+        <details><summary>There’s no two-slot screen</summary><p>You’re running the wrong jar. Check the mod list for <code>jukeboxgui 4.3.0-mp3.3</code>.</p></details>
         <details><summary>The upload link doesn’t open</summary><p>AudioPlayer’s upload web server is off or its <code>url</code> isn’t set. The button opens the link in your default browser after the vanilla “Open link?” confirmation. Configure <code>webserver.properties</code> and make sure players can reach it.</p></details>
-        <details><summary>I uploaded but no disc appeared</summary><p>Keep the disc in the left slot and the right slot empty. The screen checks for a new upload once a second. If it timed out, click Upload MP3 again.</p></details>
+        <details><summary>I uploaded but no disc appeared</summary><p>Keep the disc in the left slot and the right slot empty. The screen checks for a new upload once a second. If it timed out, click Upload MP3 again. Re-uploading the same file now creates a new upload instead of being deduplicated.</p></details>
         <details><summary>No custom audio</summary><p>Custom audio streams through <strong>Simple Voice Chat</strong>. The client needs SVC installed and voice enabled. AudioPlayer stays on the server.</p></details>
         <details><summary>Upload is greyed out</summary><p>You need a music disc in the left slot, an empty right slot, and at least 10 XP levels (11 if you changed the name).</p></details>
         <details><summary>Rename is greyed out</summary><p>The disc must already have custom audio, and the name in the field must be different from its current name.</p></details>

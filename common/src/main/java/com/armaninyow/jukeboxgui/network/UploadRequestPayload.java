@@ -16,9 +16,9 @@ public record UploadRequestPayload(BlockPos pos, String name) implements CustomP
     public static final StreamCodec<FriendlyByteBuf, UploadRequestPayload> CODEC = StreamCodec.of(
         (buf, value) -> {
             buf.writeBlockPos(value.pos);
-            buf.writeUtf(value.name);
+            buf.writeUtf(value.name, 64);
         },
-        buf -> new UploadRequestPayload(buf.readBlockPos(), buf.readUtf())
+        buf -> new UploadRequestPayload(buf.readBlockPos(), buf.readUtf(64))
     );
 
     @Override

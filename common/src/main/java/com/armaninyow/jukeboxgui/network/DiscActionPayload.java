@@ -23,11 +23,12 @@ public record DiscActionPayload(BlockPos pos, Action action, String name) implem
         (buf, value) -> {
             buf.writeBlockPos(value.pos);
             buf.writeVarInt(value.action.ordinal());
-            buf.writeUtf(value.name);
+            buf.writeUtf(value.name, 64);
         },
         buf -> {
+            BlockPos pos = buf.readBlockPos();
             int index = Math.max(0, Math.min(Action.values().length - 1, buf.readVarInt()));
-            return new DiscActionPayload(buf.readBlockPos(), Action.values()[index], buf.readUtf());
+            return new DiscActionPayload(pos, Action.values()[index], buf.readUtf(64));
         }
     );
 

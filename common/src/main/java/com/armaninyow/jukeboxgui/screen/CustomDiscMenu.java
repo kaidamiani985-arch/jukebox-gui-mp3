@@ -132,12 +132,22 @@ public class CustomDiscMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
+        returnItems(player, false);
+    }
+
+    public void returnItems(Player player, boolean dropAtPlayer) {
         if (player.level().isClientSide()) {
             return;
         }
         for (int i = 0; i < container.getContainerSize(); i++) {
             ItemStack stack = container.removeItemNoUpdate(i);
             if (stack.isEmpty()) {
+                continue;
+            }
+            if (dropAtPlayer) {
+                if (player instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.drop(stack, false, Prediction.PREDICTED);
+                }
                 continue;
             }
             if (!player.getInventory().add(stack) && player instanceof ServerPlayer serverPlayer) {

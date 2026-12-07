@@ -15,9 +15,11 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -68,6 +70,21 @@ public class JukeboxGUI implements ModInitializer {
         );
 
         JukeboxGuiPacket.registerServerPackets();
+
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            if (player != null && player.containerMenu instanceof CustomDiscMenu menu) {
+                menu.returnItems(player, true);
+            }
+        });
+
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                if (player.containerMenu instanceof CustomDiscMenu menu) {
+                    menu.returnItems(player, false);
+                }
+            }
+        });
 
         PayloadTypeRegistry.serverboundPlay().register(JukeboxGuiRefreshPacket.ID, JukeboxGuiRefreshPacket.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(JukeboxGuiActionPacket.ID, JukeboxGuiActionPacket.CODEC);
