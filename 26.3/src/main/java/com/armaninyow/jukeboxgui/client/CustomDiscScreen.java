@@ -191,6 +191,9 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
     }
 
     public void onUploadUrl(String url) {
+        if (!waiting) {
+            return;
+        }
         try {
             URI uri = URI.create(url);
             if (!"https".equalsIgnoreCase(uri.getScheme())) {
