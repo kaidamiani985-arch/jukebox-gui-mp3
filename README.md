@@ -12,7 +12,8 @@ Shift-right-click a jukebox and you get one plain, vanilla-looking screen:
 - **Right slot** — take the finished disc.
 - **Name field** — pre-filled with the disc's current name. Edit it to rename.
 - **Upload MP3** — opens the upload page in your browser. Once the upload
-  finishes, the disc appears in the right slot automatically.
+  finishes, the disc appears in the right slot automatically. While it waits,
+  the same button becomes **Cancel upload**.
 - **Rename — 1 level** — rename a disc that already has custom audio.
 - **Revert — Free** — restore the original vanilla disc.
 
