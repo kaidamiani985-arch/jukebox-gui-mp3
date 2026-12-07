@@ -5,6 +5,7 @@ import com.armaninyow.jukeboxgui.network.DiscResultPayload;
 import com.armaninyow.jukeboxgui.network.UploadPollPayload;
 import com.armaninyow.jukeboxgui.network.UploadRequestPayload;
 import com.armaninyow.jukeboxgui.screen.CustomDiscMenu;
+import com.mojang.blaze3d.Blaze3D;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -55,8 +56,8 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
 
     public CustomDiscScreen(CustomDiscMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title, WIDTH, HEIGHT);
-        this.titleLabelX = 8;
-        this.titleLabelY = 6;
+        this.titleLabelX = -1000;
+        this.titleLabelY = -1000;
         this.inventoryLabelX = 8;
         this.inventoryLabelY = 116;
     }
@@ -202,11 +203,7 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
                 return;
             }
             urlReceived = true;
-            if (!clickUrlAction(this.minecraft, this, uri)) {
-                waiting = false;
-                urlReceived = false;
-                showMessage("Enable chat links to open the upload page.", ChatFormatting.RED);
-            }
+            Blaze3D.openUri(uri);
         } catch (IllegalArgumentException exception) {
             waiting = false;
             showMessage("Upload link is invalid.", ChatFormatting.RED);
@@ -261,18 +258,6 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
         graphics.fill(x, y, x + 1, y + 18, 0xFF373737);
         graphics.fill(x, y + 17, x + 18, y + 18, 0xFFFFFFFF);
         graphics.fill(x + 17, y, x + 18, y + 18, 0xFFFFFFFF);
-    }
-
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        int xpLevel = this.minecraft == null || this.minecraft.player == null
-            ? 0
-            : this.minecraft.player.experienceLevel;
-        String levelText = "XP " + xpLevel;
-        graphics.text(this.font, levelText,
-            this.leftPos + WIDTH - 8 - this.font.width(levelText), this.topPos + 6,
-            0xFF404040, false);
     }
 
     @Override
