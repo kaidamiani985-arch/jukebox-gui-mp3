@@ -1,8 +1,9 @@
 package com.armaninyow.jukeboxgui.client;
 
 import com.armaninyow.jukeboxgui.JukeboxGUI;
-import com.armaninyow.jukeboxgui.network.AudioListPayload;
+import com.armaninyow.jukeboxgui.network.DiscResultPayload;
 import com.armaninyow.jukeboxgui.network.JukeboxGuiPacket;
+import com.armaninyow.jukeboxgui.network.UploadUrlPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -18,7 +19,7 @@ public class JukeboxGUIClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        MenuScreens.register(JukeboxGUI.JUKEBOX_SCREEN_HANDLER, JukeboxManagementScreen::new);
+        MenuScreens.register(JukeboxGUI.CUSTOM_DISC_MENU, CustomDiscScreen::new);
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             JukeboxManagementScreen.clearPersistentData();
@@ -47,10 +48,19 @@ public class JukeboxGUIClient implements ClientModInitializer {
             });
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(AudioListPayload.ID, (payload, context) -> {
+        ClientPlayNetworking.registerGlobalReceiver(UploadUrlPayload.ID, (payload, context) -> {
             context.client().execute(() -> {
-                if (context.client().gui.screen() instanceof AudioBrowserScreen screen) {
-                    screen.update(payload);
+                if (context.client().gui.screen() instanceof CustomDiscScreen screen) {
+                    screen.onUploadUrl(payload.url());
+                }
+            });
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(DiscResultPayload.ID, (payload, context) -> {
+            context.client().execute(() -> {
+                if (context.client().gui.screen() instanceof CustomDiscScreen screen
+                    && screen.getPos().equals(payload.pos())) {
+                    screen.onResult(payload);
                 }
             });
         });

@@ -7,15 +7,15 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-public record AudioListRequestPayload(BlockPos pos) implements CustomPacketPayload {
+public record UploadPollPayload(BlockPos pos) implements CustomPacketPayload {
 
-    public static final Identifier AUDIO_LIST_REQUEST_ID =
-        Identifier.fromNamespaceAndPath(JukeboxGUI.MOD_ID, "audio_list_request");
-    public static final Type<AudioListRequestPayload> ID = new Type<>(AUDIO_LIST_REQUEST_ID);
+    public static final Identifier UPLOAD_POLL_ID =
+        Identifier.fromNamespaceAndPath(JukeboxGUI.MOD_ID, "upload_poll");
+    public static final Type<UploadPollPayload> ID = new Type<>(UPLOAD_POLL_ID);
 
-    public static final StreamCodec<FriendlyByteBuf, AudioListRequestPayload> CODEC = StreamCodec.of(
+    public static final StreamCodec<FriendlyByteBuf, UploadPollPayload> CODEC = StreamCodec.of(
         (buf, value) -> buf.writeBlockPos(value.pos),
-        buf -> new AudioListRequestPayload(buf.readBlockPos())
+        buf -> new UploadPollPayload(buf.readBlockPos())
     );
 
     @Override

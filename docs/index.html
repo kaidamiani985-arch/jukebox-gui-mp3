@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Jukebox GUI MP3 — custom music discs from your own uploads for Minecraft 26.3 Fabric.">
+  <meta name="description" content="Jukebox GUI MP3 — a simple custom music disc screen for Minecraft 26.3 Fabric. Upload your own MP3, take the disc, 10 XP levels.">
   <title>Jukebox GUI MP3 — Minecraft 26.3 Fabric</title>
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="stylesheet" href="style.css">
@@ -27,10 +27,10 @@
     <section class="hero">
       <div class="hero-copy">
         <span class="eyebrow">Fabric · Minecraft 26.3</span>
-        <h1>Music discs,<br><span>from your own MP3s.</span></h1>
-        <p class="lede">Shift-click a jukebox, put a disc in the slot, upload a track, and apply it. The server takes <strong>10 XP levels</strong> per disc. No cheats or op required.</p>
+        <h1>A custom disc,<br><span>without the clutter.</span></h1>
+        <p class="lede">Shift-click a jukebox. Put a disc in the left slot, upload your MP3, and take the finished disc from the right slot. <strong>10 XP levels.</strong> Rename it for one more. Revert any time for free.</p>
         <div class="hero-actions">
-          <a class="button primary" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest/download/jukeboxgui-26.3-4.3.0-mp3.jar">Download jar</a>
+          <a class="button primary" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest/download/jukeboxgui-26.3-4.3.0-mp3.2.jar">Download jar</a>
           <a class="button ghost" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3">View source</a>
         </div>
         <p class="fine">9.0 MB · client + server · same jar on both sides</p>
@@ -41,7 +41,7 @@
           <img src="icon.png" alt="" width="42" height="42">
           <div>
             <span class="eyebrow">Latest release</span>
-            <strong>4.3.0-mp3</strong>
+            <strong>4.3.0-mp3.2</strong>
           </div>
           <span class="tag">26.3</span>
         </div>
@@ -49,26 +49,26 @@
           <div><dt>Loader</dt><dd>Fabric</dd></div>
           <div><dt>Java</dt><dd>25</dd></div>
           <div><dt>Size</dt><dd>9.0 MB</dd></div>
-          <div><dt>Cost</dt><dd>10 levels</dd></div>
+          <div><dt>Audio</dt><dd>10 levels</dd></div>
         </dl>
-        <a class="button primary wide" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest/download/jukeboxgui-26.3-4.3.0-mp3.jar">Download 4.3.0-mp3</a>
+        <a class="button primary wide" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest/download/jukeboxgui-26.3-4.3.0-mp3.2.jar">Download 4.3.0-mp3.2</a>
         <a class="small-link" href="https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases">All releases →</a>
-        <code class="hash">SHA-256 67271c145a3fb1c6038e37dc3ef9375638d9c5f81deab3c4b9af7db5b4350c3a</code>
+        <code class="hash">SHA-256 ab051254fd0eb73478f120ff29b8296f40927c3043a52c563d2de88ae4da0f52</code>
       </aside>
     </section>
 
     <section class="feature-strip" aria-label="Features">
-      <div><span class="feature-kicker">01</span><strong>In-jukebox GUI</strong><span>Shift-right-click a jukebox.</span></div>
-      <div><span class="feature-kicker">02</span><strong>Own uploads only</strong><span>Filtered by your player UUID.</span></div>
-      <div><span class="feature-kicker">03</span><strong>10 XP levels</strong><span>Charged on the server, on success.</span></div>
-      <div><span class="feature-kicker">04</span><strong>No bypass</strong><span>Players can’t use the apply command.</span></div>
+      <div><span class="feature-kicker">01</span><strong>Two slots</strong><span>Put a disc in, take the result out.</span></div>
+      <div><span class="feature-kicker">02</span><strong>Vanilla screen</strong><span>No list, no preview, no extra screens.</span></div>
+      <div><span class="feature-kicker">03</span><strong>10 XP levels</strong><span>Charged by the server, only on success.</span></div>
+      <div><span class="feature-kicker">04</span><strong>Revert free</strong><span>Restore the original disc any time.</span></div>
     </section>
 
     <section id="requirements" class="section">
       <div class="section-head">
         <span class="eyebrow">Before you start</span>
         <h2>Requirements</h2>
-        <p>This is a client + server mod. It is not a resource pack or datapack — those can’t open a custom screen or take XP.</p>
+        <p>This is a client + server mod. It is not a resource pack or datapack — those can’t open a custom screen, change a disc, or take XP.</p>
       </div>
       <div class="requirements">
         <div class="req"><span>Game</span><strong>Minecraft 26.3</strong></div>
@@ -94,7 +94,7 @@
           <ol>
             <li>Close Minecraft.</li>
             <li>Remove the original <code>jukeboxgui</code> jar.</li>
-            <li>Put <code>jukeboxgui-26.3-4.3.0-mp3.jar</code> in <code>.minecraft/mods</code>.</li>
+            <li>Put <code>jukeboxgui-26.3-4.3.0-mp3.2.jar</code> in <code>.minecraft/mods</code>.</li>
             <li>Keep <strong>Fabric API</strong> and <strong>Simple Voice Chat</strong> installed.</li>
             <li>Launch 26.3 and join the server.</li>
           </ol>
@@ -118,26 +118,29 @@
         <h2>Use</h2>
       </div>
       <div class="use-grid">
-        <div class="use-step"><span>1</span><div><strong>Shift-right-click a jukebox</strong><p>The Jukebox GUI opens.</p></div></div>
-        <div class="use-step"><span>2</span><div><strong>Put a music disc in the slot</strong><p>This is the disc that will be overwritten.</p></div></div>
-        <div class="use-step"><span>3</span><div><strong>Click MP3</strong><p>The custom disc screen opens.</p></div></div>
-        <div class="use-step"><span>4</span><div><strong>Upload MP3</strong><p>Click the link sent in chat, upload the file, then click Refresh.</p></div></div>
-        <div class="use-step"><span>5</span><div><strong>Select your track</strong><p>Only your own uploads are listed.</p></div></div>
-        <div class="use-step"><span>6</span><div><strong>Apply — 10 levels</strong><p>The server applies the audio and deducts the levels.</p></div></div>
+        <div class="use-step"><span>1</span><div><strong>Shift-right-click a jukebox</strong><p>The custom disc screen opens.</p></div></div>
+        <div class="use-step"><span>2</span><div><strong>Put a disc in the left slot</strong><p>This is the disc that will be overwritten.</p></div></div>
+        <div class="use-step"><span>3</span><div><strong>Rename it if you want</strong><p>The field is pre-filled. Renaming adds 1 level.</p></div></div>
+        <div class="use-step"><span>4</span><div><strong>Click Upload MP3</strong><p>The upload page opens in your browser.</p></div></div>
+        <div class="use-step"><span>5</span><div><strong>Upload the file</strong><p>Keep the screen open. The finished disc appears on the right.</p></div></div>
+        <div class="use-step"><span>6</span><div><strong>Take the disc</strong><p>It plays in any jukebox. A note confirms it’s done.</p></div></div>
       </div>
+      <p class="note">There is no preview. The disc is made from the file you uploaded — if you picked the wrong one, put the disc back in and upload another.</p>
     </section>
 
     <section class="xp-band">
       <div>
         <span class="eyebrow">The cost</span>
-        <h2>10 XP levels per disc.</h2>
-        <p>Not 10 points. Ten full levels, taken by the server code — no <code>/xp</code> command, no cheats, no op.</p>
+        <h2>10 XP levels.<br>11 with a rename.</h2>
+        <p>Not 10 points. Ten full levels, taken by the server code — no <code>/xp</code> command, no cheats, no op. Renaming at the same time is one more level.</p>
       </div>
       <ul>
-        <li>Apply is disabled under 10 levels.</li>
-        <li>Failed applies don’t charge.</li>
         <li>Uploading is free.</li>
-        <li>The disc keeps its item and gets the custom audio.</li>
+        <li>Applying audio costs 10 levels.</li>
+        <li>Applying audio and renaming costs 11.</li>
+        <li>Renaming a custom disc later costs 1.</li>
+        <li>Reverting to the original disc is free.</li>
+        <li>Failed applies don’t charge.</li>
         <li><code>/audioplayer apply</code> is blocked for players, including ops.</li>
         <li>Console / RCON can still apply for admin recovery.</li>
       </ul>
@@ -150,12 +153,15 @@
       </div>
       <div class="faq">
         <details><summary>Shift-click opens the vanilla jukebox</summary><p>The client jar isn’t installed, or the original Jukebox GUI is still present. Remove the original and use this jar on the client.</p></details>
-        <details><summary>There’s no MP3 button</summary><p>You’re running the wrong jar. Check the mod list for <code>jukeboxgui 4.3.0-mp3</code>.</p></details>
-        <details><summary>The upload link doesn’t open</summary><p>AudioPlayer’s upload web server is off or its <code>url</code> isn’t set. The link is sent to chat by the MP3 screen; configure <code>webserver.properties</code> and make sure players can reach it.</p></details>
+        <details><summary>There’s no two-slot screen</summary><p>You’re running the wrong jar. Check the mod list for <code>jukeboxgui 4.3.0-mp3.2</code>.</p></details>
+        <details><summary>The upload link doesn’t open</summary><p>AudioPlayer’s upload web server is off or its <code>url</code> isn’t set. The button opens the link in your default browser after the vanilla “Open link?” confirmation. Configure <code>webserver.properties</code> and make sure players can reach it.</p></details>
+        <details><summary>I uploaded but no disc appeared</summary><p>Keep the disc in the left slot and the right slot empty. The screen checks for a new upload once a second. If it timed out, click Upload MP3 again.</p></details>
         <details><summary>No custom audio</summary><p>Custom audio streams through <strong>Simple Voice Chat</strong>. The client needs SVC installed and voice enabled. AudioPlayer stays on the server.</p></details>
-        <details><summary>Apply is greyed out</summary><p>You need a music disc in the jukebox slot and at least 10 XP levels.</p></details>
+        <details><summary>Upload is greyed out</summary><p>You need a music disc in the left slot, an empty right slot, and at least 10 XP levels (11 if you changed the name).</p></details>
+        <details><summary>Rename is greyed out</summary><p>The disc must already have custom audio, and the name in the field must be different from its current name.</p></details>
+        <details><summary>Revert is greyed out</summary><p>Only a disc with custom audio can be reverted. Reverting is free and restores the original vanilla disc.</p></details>
         <details><summary>My friends don’t have the jar</summary><p>They can still use the vanilla jukebox. The server detects the missing channel and does not open a broken custom menu. To use MP3 discs, they need the same client jar.</p></details>
-        <details><summary>Can I use a resource pack instead?</summary><p>No. A resource pack can change textures and sounds, but it can’t detect a shift-click, open this screen, list uploads, modify a disc, or take XP. Those require the mod.</p></details>
+        <details><summary>Can I use a resource pack instead?</summary><p>No. A resource pack can change textures and sounds, but it can’t open this screen, read an upload, change a disc, or take XP. Those require the mod.</p></details>
       </div>
     </section>
 

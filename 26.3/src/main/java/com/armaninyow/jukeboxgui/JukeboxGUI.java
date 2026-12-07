@@ -1,13 +1,15 @@
 package com.armaninyow.jukeboxgui;
 
-import com.armaninyow.jukeboxgui.network.AudioApplyPayload;
-import com.armaninyow.jukeboxgui.network.AudioListPayload;
-import com.armaninyow.jukeboxgui.network.AudioListRequestPayload;
-import com.armaninyow.jukeboxgui.network.AudioUploadRequestPayload;
+import com.armaninyow.jukeboxgui.network.DiscActionPayload;
+import com.armaninyow.jukeboxgui.network.DiscResultPayload;
 import com.armaninyow.jukeboxgui.network.JukeboxGuiActionPacket;
 import com.armaninyow.jukeboxgui.network.JukeboxGuiPacket;
 import com.armaninyow.jukeboxgui.network.JukeboxGuiPausePacket;
 import com.armaninyow.jukeboxgui.network.JukeboxGuiRefreshPacket;
+import com.armaninyow.jukeboxgui.network.UploadPollPayload;
+import com.armaninyow.jukeboxgui.network.UploadRequestPayload;
+import com.armaninyow.jukeboxgui.network.UploadUrlPayload;
+import com.armaninyow.jukeboxgui.screen.CustomDiscMenu;
 import com.armaninyow.jukeboxgui.screen.JukeboxScreenHandler;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
@@ -28,11 +30,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
@@ -45,6 +45,7 @@ public class JukeboxGUI implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static ExtendedMenuType<JukeboxScreenHandler, BlockPos> JUKEBOX_SCREEN_HANDLER;
+    public static ExtendedMenuType<CustomDiscMenu, BlockPos> CUSTOM_DISC_MENU;
 
     @Override
     public void onInitialize() {
@@ -57,15 +58,25 @@ public class JukeboxGUI implements ModInitializer {
             )
         );
 
+        CUSTOM_DISC_MENU = Registry.register(
+            BuiltInRegistries.MENU,
+            Identifier.fromNamespaceAndPath(MOD_ID, "custom_disc"),
+            new ExtendedMenuType<>(
+                (syncId, playerInv, pos) -> new CustomDiscMenu(syncId, playerInv, pos),
+                BlockPos.STREAM_CODEC
+            )
+        );
+
         JukeboxGuiPacket.registerServerPackets();
 
         PayloadTypeRegistry.serverboundPlay().register(JukeboxGuiRefreshPacket.ID, JukeboxGuiRefreshPacket.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(JukeboxGuiActionPacket.ID, JukeboxGuiActionPacket.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(JukeboxGuiPausePacket.ID, JukeboxGuiPausePacket.CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(AudioListRequestPayload.ID, AudioListRequestPayload.CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(AudioApplyPayload.ID, AudioApplyPayload.CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(AudioUploadRequestPayload.ID, AudioUploadRequestPayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(AudioListPayload.ID, AudioListPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(UploadRequestPayload.ID, UploadRequestPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(UploadPollPayload.ID, UploadPollPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(DiscActionPayload.ID, DiscActionPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(UploadUrlPayload.ID, UploadUrlPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(DiscResultPayload.ID, DiscResultPayload.CODEC);
 
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER
             && FabricLoader.getInstance().isModLoaded("audioplayer")) {
@@ -164,37 +175,17 @@ public class JukeboxGUI implements ModInitializer {
             if (!(world.getBlockState(pos).getBlock() instanceof JukeboxBlock)) return InteractionResult.PASS;
 
             if (world.isClientSide()) return InteractionResult.SUCCESS;
-
-            if (!(world.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox)) return InteractionResult.PASS;
+            if (!(world.getBlockEntity(pos) instanceof JukeboxBlockEntity)) return InteractionResult.PASS;
 
             if (player instanceof ServerPlayer serverPlayer) {
-                ServerLevel serverWorld = (ServerLevel) world;
-                if (!ServerPlayNetworking.canSend(serverPlayer, AudioListPayload.ID)) {
+                if (!ServerPlayNetworking.canSend(serverPlayer, UploadUrlPayload.ID)) {
                     return InteractionResult.PASS;
                 }
-
-                final boolean[] initializing = {true};
-                SimpleContainer proxyInv = new SimpleContainer(1) {
-                    @Override
-                    public void setChanged() {
-                        super.setChanged();
-                        if (initializing[0]) return;
-                        ItemStack newDisc = this.getItem(0);
-                        ItemStack current = jukebox.getTheItem();
-                        if (!ItemStack.matches(newDisc, current)) {
-                            jukebox.setTheItem(newDisc.isEmpty() ? ItemStack.EMPTY : newDisc.copy());
-                            JukeboxGuiPacket.sendToClient(serverPlayer, jukebox, pos);
-                        }
-                    }
-                };
-                proxyInv.setItem(0, jukebox.getTheItem().copy());
-                initializing[0] = false;
 
                 serverPlayer.openMenu(new ExtendedMenuProvider<BlockPos>() {
                     @Override
                     public AbstractContainerMenu createMenu(int syncId, Inventory playerInv, Player p) {
-                        return new JukeboxScreenHandler(syncId, playerInv, proxyInv,
-                            ContainerLevelAccess.create(world, pos), pos);
+                        return new CustomDiscMenu(syncId, playerInv, pos);
                     }
                     @Override
                     public Component getDisplayName() {
@@ -205,8 +196,6 @@ public class JukeboxGUI implements ModInitializer {
                         return pos;
                     }
                 });
-
-                JukeboxGuiPacket.sendToClient(serverPlayer, jukebox, pos);
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;

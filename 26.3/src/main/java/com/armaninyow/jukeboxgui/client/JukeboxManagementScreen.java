@@ -30,10 +30,6 @@ public class JukeboxManagementScreen extends AbstractContainerScreen<JukeboxScre
     public static final int BG_WIDTH  = 176;
     public static final int BG_HEIGHT = 166;
     private static final long REFRESH_INTERVAL_MS = 1000;
-    private static final int MP3_BTN_X = 134;
-    private static final int MP3_BTN_Y = 6;
-    private static final int MP3_BTN_W = 22;
-    private static final int MP3_BTN_H = 10;
 
     private static final int MOUSE_LEFT  = 1;
     private static final int MOUSE_RIGHT = 3;
@@ -246,15 +242,6 @@ public class JukeboxManagementScreen extends AbstractContainerScreen<JukeboxScre
         double mouseX = event.x();
         double mouseY = event.y();
 
-        int mp3AbsX = this.leftPos + MP3_BTN_X;
-        int mp3AbsY = this.topPos + MP3_BTN_Y;
-        if (event.button() == MOUSE_LEFT
-            && mouseX >= mp3AbsX && mouseX < mp3AbsX + MP3_BTN_W
-            && mouseY >= mp3AbsY && mouseY < mp3AbsY + MP3_BTN_H) {
-            Minecraft.getInstance().setScreenAndShow(new AudioBrowserScreen(this, this.menu, this.pos));
-            return true;
-        }
-
         int themeBtnAbsX = this.leftPos + JukeboxThemeUtils.THEME_BTN_X;
         int themeBtnAbsY = this.topPos  + JukeboxThemeUtils.THEME_BTN_Y;
         if (mouseX >= themeBtnAbsX && mouseX < themeBtnAbsX + JukeboxThemeUtils.THEME_BTN_SIZE
@@ -347,14 +334,6 @@ public class JukeboxManagementScreen extends AbstractContainerScreen<JukeboxScre
         }
 
         activeTheme.render(this, graphics, mouseX, mouseY);
-
-        int mp3X = this.leftPos + MP3_BTN_X;
-        int mp3Y = this.topPos + MP3_BTN_Y;
-        boolean mp3Hovered = mouseX >= mp3X && mouseX < mp3X + MP3_BTN_W
-            && mouseY >= mp3Y && mouseY < mp3Y + MP3_BTN_H;
-        graphics.fill(mp3X, mp3Y, mp3X + MP3_BTN_W, mp3Y + MP3_BTN_H,
-            mp3Hovered ? 0xFF3A4A4E : 0xCC151A1C);
-        graphics.text(getFont(), "MP3", mp3X + 3, mp3Y + 1, 0xFF9CDCFE, false);
 
         super.extractContents(graphics, mouseX, mouseY, a);
     }
