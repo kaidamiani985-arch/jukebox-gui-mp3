@@ -20,7 +20,8 @@
 			"com.armaninyow.jukeboxgui.JukeboxGUI"
 		],
 		"client": [
-			"com.armaninyow.jukeboxgui.client.JukeboxGUIClient"
+			"com.armaninyow.jukeboxgui.client.JukeboxGUIClient",
+			"com.armaninyow.jukeboxgui.client.ChatFilterClient"
 		]
 	},
 	"mixins": [

@@ -34,7 +34,7 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
     private static final int HEIGHT = 206;
     private static final int APPLY_COST = 10;
     private static final int RENAME_COST = 1;
-    private static final int ARROW_X = 54;
+    private static final int ARROW_X = 77;
     private static final int ARROW_Y = 22;
     private static final int POLL_INTERVAL_TICKS = 20;
     private static final long URL_TIMEOUT_MS = 10_000L;
@@ -75,6 +75,7 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
         this.nameField = new EditBox(this.font, x + 8, y + 44, 160, 18, Component.literal("Disc name"));
         this.nameField.setMaxLength(48);
         this.nameField.setHint(Component.literal("Disc name"));
+        this.nameField.setCentered(true);
         this.nameField.setValue(this.menu.getInput().isEmpty() ? "" : this.menu.getInput().getHoverName().getString());
         this.addRenderableWidget(this.nameField);
 
@@ -83,11 +84,11 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
             .build();
         this.renameButton = Button.builder(Component.literal("Rename — 1"),
                 button -> sendAction(DiscActionPayload.Action.RENAME))
-            .bounds(x + 8, y + 92, 76, 20)
+            .bounds(x + 8, y + 92, 78, 20)
             .build();
         this.revertButton = Button.builder(Component.literal("Revert — Free"),
                 button -> sendAction(DiscActionPayload.Action.REVERT))
-            .bounds(x + 88, y + 92, 80, 20)
+            .bounds(x + 90, y + 92, 78, 20)
             .build();
 
         this.addRenderableWidget(this.uploadButton);

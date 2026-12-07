@@ -30,7 +30,7 @@ public class CustomDiscMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.container = new SimpleContainer(2);
 
-        this.addSlot(new Slot(container, INPUT_SLOT, 26, 20) {
+        this.addSlot(new Slot(container, INPUT_SLOT, 54, 20) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.has(DataComponents.JUKEBOX_PLAYABLE);
@@ -42,7 +42,7 @@ public class CustomDiscMenu extends AbstractContainerMenu {
             }
         });
 
-        this.addSlot(new Slot(container, OUTPUT_SLOT, 88, 20) {
+        this.addSlot(new Slot(container, OUTPUT_SLOT, 106, 20) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
