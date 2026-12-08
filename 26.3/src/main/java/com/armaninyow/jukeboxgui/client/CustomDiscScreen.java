@@ -14,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -32,10 +33,10 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
 
     private static final int WIDTH = 176;
     private static final int HEIGHT = 206;
-    private static final int APPLY_COST = 10;
+    private static final int APPLY_COST = 2;
     private static final int RENAME_COST = 1;
     private static final int ARROW_X = 77;
-    private static final int ARROW_Y = 22;
+    private static final int ARROW_Y = 21;
     private static final int POLL_INTERVAL_TICKS = 20;
     private static final long URL_TIMEOUT_MS = 10_000L;
     private static final long WAIT_TIMEOUT_MS = 16L * 60L * 1000L;
@@ -74,7 +75,7 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
 
         this.nameField = new EditBox(this.font, x + 8, y + 44, 160, 18, Component.literal("Disc name"));
         this.nameField.setMaxLength(48);
-        this.nameField.setHint(Component.literal("Disc name"));
+        this.nameField.setHint(Component.empty());
         this.nameField.setCentered(true);
         this.nameField.setValue(this.menu.getInput().isEmpty() ? "" : this.menu.getInput().getHoverName().getString());
         this.addRenderableWidget(this.nameField);
@@ -96,7 +97,19 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
         this.addRenderableWidget(this.revertButton);
 
         this.lastDisc = this.menu.getInput().copy();
+        if (!this.menu.getInput().isEmpty()) {
+            this.setInitialFocus(this.nameField);
+        }
         updateButtons();
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (this.nameField != null && this.nameField.isFocused() && !event.isEscape()) {
+            this.nameField.keyPressed(event);
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     @Override
@@ -156,8 +169,7 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
             this.uploadButton.setMessage(Component.literal("Cancel upload"));
         } else {
             this.uploadButton.active = hasDisc && outputEmpty && xpLevel >= cost;
-            this.uploadButton.setMessage(Component.literal(
-                "Upload MP3 — " + cost + (cost == 1 ? " level" : " levels")));
+            this.uploadButton.setMessage(Component.literal("Upload MP3 — 2/song"));
         }
         this.renameButton.active = custom && outputEmpty && !waiting && nameChanged && xpLevel >= RENAME_COST;
         this.revertButton.active = custom && outputEmpty && !waiting;
@@ -229,6 +241,18 @@ public class CustomDiscScreen extends AbstractContainerScreen<CustomDiscMenu> {
     private void showMessage(String message, ChatFormatting color) {
         if (this.minecraft != null && this.minecraft.player != null) {
             this.minecraft.player.sendOverlayMessage(Component.literal(message).withStyle(color));
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        if (this.nameField != null && this.nameField.getValue().isEmpty() && !this.nameField.isFocused()) {
+            String hint = "Disc name";
+            graphics.centeredText(this.font, hint,
+                this.nameField.getX() + this.nameField.getWidth() / 2,
+                this.nameField.getY() + (this.nameField.getHeight() - 8) / 2,
+                0xFF808080);
         }
     }
 

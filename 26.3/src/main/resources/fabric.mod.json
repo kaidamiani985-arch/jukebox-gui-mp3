@@ -2,15 +2,16 @@
 	"schemaVersion": 1,
 	"id": "jukeboxgui",
 	"version": "${version}",
-	"name": "Jukebox GUI",
-	"description": "Adds a functional UI for the vanilla Jukebox.",
+	"name": "Jukebox GUI MP3",
+	"description": "Playlist discs, custom MP3s, and a vanilla-style jukebox UI.",
 	"authors": [
-		"Armaninyow"
+		"Armaninyow",
+		"kaidamiani985-arch"
 	],
 	"contact": {
-		"homepage": "https://modrinth.com/mod/jukebox-gui",
-		"sources": "https://github.com/armaninyow/Jukebox-GUI",
-		"issues": "https://github.com/armaninyow/Jukebox-GUI/discussions/categories/issues"
+		"homepage": "https://kaidamiani985-arch.github.io/jukebox-gui-mp3/",
+		"sources": "https://github.com/kaidamiani985-arch/jukebox-gui-mp3",
+		"issues": "https://github.com/kaidamiani985-arch/jukebox-gui-mp3/issues"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/jukeboxgui/icon.png",

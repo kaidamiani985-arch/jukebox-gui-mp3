@@ -1,8 +1,11 @@
 package com.armaninyow.jukeboxgui.client;
 
 import com.armaninyow.jukeboxgui.JukeboxGUI;
+import com.armaninyow.jukeboxgui.network.ClientVersionPayload;
 import com.armaninyow.jukeboxgui.network.DiscResultPayload;
 import com.armaninyow.jukeboxgui.network.JukeboxGuiPacket;
+import com.armaninyow.jukeboxgui.network.OpenPlaylistPayload;
+import com.armaninyow.jukeboxgui.network.PlaylistStatePayload;
 import com.armaninyow.jukeboxgui.network.UploadUrlPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
@@ -23,6 +26,9 @@ public class JukeboxGUIClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             JukeboxManagementScreen.clearPersistentData();
+            if (ClientPlayNetworking.canSend(ClientVersionPayload.ID)) {
+                ClientPlayNetworking.send(new ClientVersionPayload(JukeboxGUI.PROTOCOL_VERSION));
+            }
         });
 
         ClientPlayNetworking.registerGlobalReceiver(JukeboxGuiPacket.Payload.ID, (payload, context) -> {
@@ -52,6 +58,23 @@ public class JukeboxGUIClient implements ClientModInitializer {
             context.client().execute(() -> {
                 if (context.client().gui.screen() instanceof CustomDiscScreen screen) {
                     screen.onUploadUrl(payload.url());
+                } else if (context.client().gui.screen() instanceof PlaylistScreen screen) {
+                    screen.onUploadUrl(payload.url());
+                }
+            });
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(OpenPlaylistPayload.ID, (payload, context) -> {
+            context.client().execute(() -> {
+                context.client().setScreenAndShow(new PlaylistScreen(payload.pos()));
+            });
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(PlaylistStatePayload.ID, (payload, context) -> {
+            context.client().execute(() -> {
+                if (context.client().gui.screen() instanceof PlaylistScreen screen
+                    && screen.getPos().equals(payload.pos())) {
+                    screen.updateState(payload);
                 }
             });
         });

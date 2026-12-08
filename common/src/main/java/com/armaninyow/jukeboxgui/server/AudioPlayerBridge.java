@@ -1,10 +1,14 @@
 package com.armaninyow.jukeboxgui.server;
 
+import com.armaninyow.jukeboxgui.JukeboxGUI;
 import com.armaninyow.jukeboxgui.network.DiscActionPayload;
 import com.armaninyow.jukeboxgui.network.DiscResultPayload;
 import com.armaninyow.jukeboxgui.network.UploadPollPayload;
 import com.armaninyow.jukeboxgui.network.UploadRequestPayload;
 import com.armaninyow.jukeboxgui.network.UploadUrlPayload;
+import com.armaninyow.jukeboxgui.playlist.Playlist;
+import com.armaninyow.jukeboxgui.playlist.PlaylistData;
+import com.armaninyow.jukeboxgui.playlist.PlaylistManifest;
 import com.armaninyow.jukeboxgui.screen.CustomDiscMenu;
 import de.maxhenkel.audioplayer.api.AudioPlayerApi;
 import de.maxhenkel.audioplayer.api.data.AudioData;
@@ -22,21 +26,28 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 public final class AudioPlayerBridge {
 
-    private static final int APPLY_COST = 10;
+    private static final int APPLY_COST = 2;
     private static final int RENAME_COST = 1;
-    private static final long UPLOAD_TIMEOUT_MS = 15L * 60L * 1000L;
+    private static final long UPLOAD_TIMEOUT_MS = 30L * 60L * 1000L;
+    private static final long BATCH_QUIET_MS = 15_000L;
+    private static final long FALLBACK_QUIET_MS = 15_000L;
     private static final int MAX_NAME_LENGTH = 48;
 
     private AudioPlayerBridge() {
     }
 
+    private static final PlayerAudio PLAYER_AUDIO = new PlayerAudio();
+
     public static void init() {
+        PlaylistServer.init();
         ServerPlayNetworking.registerGlobalReceiver(UploadRequestPayload.ID, (payload, context) ->
             requestUpload(context.player(), payload.pos(), payload.name()));
 
@@ -103,6 +114,34 @@ public final class AudioPlayerBridge {
         ServerPlayNetworking.send(player, new UploadUrlPayload(uri.toString()));
     }
 
+    public static boolean hasPending(ServerPlayer player) {
+        CustomDiscMenu menu = openMenu(player);
+        return menu != null && menu.getPending() != null;
+    }
+
+    public static void onUploadBatchStart(ServerPlayer player) {
+        CustomDiscMenu menu = openMenu(player);
+        if (menu == null || menu.getPending() == null) return;
+        menu.getPending().markBatch();
+    }
+
+    public static void onUploadBatchDone(ServerPlayer player) {
+        onUploadBatchDone(player, -1);
+    }
+
+    public static void onUploadBatchDone(ServerPlayer player, int expected) {
+        CustomDiscMenu menu = openMenu(player);
+        if (menu == null) return;
+        CustomDiscMenu.Pending pending = menu.getPending();
+        if (pending == null) return;
+        pending.markBatchDone(expected);
+        pollUpload(player, menu.getPos());
+    }
+
+    private static CustomDiscMenu openMenu(ServerPlayer player) {
+        return player.containerMenu instanceof CustomDiscMenu menu ? menu : null;
+    }
+
     private static void pollUpload(ServerPlayer player, BlockPos pos) {
         CustomDiscMenu menu = menuFor(player, pos);
         if (menu == null) {
@@ -115,46 +154,158 @@ public final class AudioPlayerBridge {
 
         long now = System.currentTimeMillis();
         if (now - pending.startedAt() > UPLOAD_TIMEOUT_MS) {
-            menu.setPending(null);
-            result(player, pos, false, "Upload timed out — try again.", DiscResultPayload.SOUND_ERROR);
+            finishPending(player, pos, menu, "Upload timed out — try again.", DiscResultPayload.SOUND_ERROR, false);
+            return;
+        }
+        if (pending.batchDone() && pending.expected() == 0) {
+            finishPending(player, pos, menu, "", DiscResultPayload.SOUND_SUCCESS, true);
+            return;
+        }
+        if (pending.batchDone() && pending.expected() > 0 && pending.seen() >= pending.expected()) {
+            finishPending(player, pos, menu, "", DiscResultPayload.SOUND_SUCCESS, true);
+            return;
+        }
+        if (pending.batchDone() && now - pending.lastNewAt() > BATCH_QUIET_MS) {
+            finishPending(player, pos, menu, "", DiscResultPayload.SOUND_SUCCESS, true);
+            return;
+        }
+        if (!pending.batch() && pending.anyUpload() && now - pending.lastNewAt() > FALLBACK_QUIET_MS) {
+            finishPending(player, pos, menu, "", DiscResultPayload.SOUND_SUCCESS, true);
             return;
         }
 
         ItemStack disc = menu.getInput();
         if (disc.isEmpty() || !disc.has(DataComponents.JUKEBOX_PLAYABLE)) {
-            menu.setPending(null);
-            result(player, pos, false, "Put the disc back in the slot.", DiscResultPayload.SOUND_ERROR);
+            finishPending(player, pos, menu, "Put the disc back in the slot.", DiscResultPayload.SOUND_ERROR, false);
             return;
         }
         if (!menu.getOutput().isEmpty()) {
-            menu.setPending(null);
-            result(player, pos, false, "Take the finished disc out first.", DiscResultPayload.SOUND_ERROR);
+            finishPending(player, pos, menu, "Take the finished disc out first.", DiscResultPayload.SOUND_ERROR, false);
             return;
         }
 
-        AudioFileMetadata uploaded = newestNewUpload(player, pending);
-        if (uploaded == null) {
+        List<AudioFileMetadata> fresh = newUploads(player, pending);
+        if (fresh.isEmpty()) {
             return;
         }
+        JukeboxGUI.LOGGER.info("Disc upload poll for {}: {} new file(s)",
+            player.getName().getString(), fresh.size());
+        pending.markUploadSeen();
+        pending.addSeen(fresh.size());
+        fresh.sort((left, right) -> Long.compare(created(left), created(right)));
 
-        int cost = APPLY_COST + (needsRename(disc, pending.name()) ? RENAME_COST : 0);
-        if (player.experienceLevel < cost) {
-            menu.setPending(null);
-            result(player, pos, false, "Need " + cost + " XP levels.", DiscResultPayload.SOUND_ERROR);
-            return;
+        int added = 0;
+        boolean outOfXp = false;
+        String failure = "";
+        for (AudioFileMetadata uploaded : fresh) {
+            disc = menu.getInput();
+            if (disc.isEmpty()) break;
+            int cost = APPLY_COST + (needsRename(disc, pending.name()) ? RENAME_COST : 0);
+            if (player.experienceLevel < cost) {
+                outOfXp = true;
+                break;
+            }
+            ItemStack updated = applyUpload(player, disc, pending, uploaded);
+            if (updated == null) {
+                pending.knownUploads().add(uploaded.getAudioId());
+                failure = "One uploaded song could not be added.";
+                continue;
+            }
+            pending.knownUploads().add(uploaded.getAudioId());
+            menu.setInput(updated);
+            player.giveExperienceLevels(-cost);
+            added++;
         }
 
-        ItemStack updated = disc.copyWithCount(1);
-        AudioPlayerApi.instance().createAudioData(uploaded).saveToItem(updated);
-        applyName(updated, disc, pending.name());
+        if (pending.batchDone() && pending.expected() == 0) {
+            finishPending(player, pos, menu, "", DiscResultPayload.SOUND_SUCCESS, true);
+            return;
+        }
+        if (pending.batchDone() && pending.expected() > 0 && pending.seen() >= pending.expected()) {
+            finishPending(player, pos, menu, "", DiscResultPayload.SOUND_SUCCESS, true);
+            return;
+        }
+        if (pending.batchDone() && pending.expected() > 0 && pending.seen() >= pending.expected()) {
+            finishPending(player, pos, menu, "", DiscResultPayload.SOUND_SUCCESS, true);
+            return;
+        }
+        if (pending.batchDone() && now - pending.lastNewAt() > BATCH_QUIET_MS) {
+            finishPending(player, pos, menu, "", DiscResultPayload.SOUND_SUCCESS, true);
+            return;
+        }
+        if (outOfXp) {
+            pending.setNotice("Not enough XP for every song.");
+        } else if (!failure.isBlank()) {
+            pending.setNotice(failure);
+        }
+    }
 
-        disc.shrink(1);
-        menu.setInput(disc.isEmpty() ? ItemStack.EMPTY : disc);
-        menu.setOutput(updated);
-        player.giveExperienceLevels(-cost);
+    private static ItemStack applyUpload(ServerPlayer player, ItemStack disc,
+                                         CustomDiscMenu.Pending pending, AudioFileMetadata uploaded) {
+        String title = uploadedTitle(uploaded);
+        Playlist playlist = PlaylistData.get(disc);
+        ItemStack updated;
+        if (playlist != null) {
+            if (playlist.songs().size() >= Playlist.MAX_SONGS) return null;
+            if (playlist.has(uploaded.getAudioId())) return null;
+            List<Playlist.Entry> songs = new ArrayList<>(playlist.songs());
+            songs.add(new Playlist.Entry(uploaded.getAudioId(), title));
+            Playlist next = playlist.withSongs(songs).withName(displayName(disc, pending.name()));
+            updated = disc.copyWithCount(1);
+            PlaylistData.set(updated, next);
+            applyName(updated, disc, pending.name());
+            playlist = next;
+        } else {
+            UUID existingAudio = PLAYER_AUDIO.currentAudioId(disc);
+            List<Playlist.Entry> songs = new ArrayList<>();
+            String playlistName = displayName(disc, pending.name());
+            if (existingAudio != null) {
+                songs.add(new Playlist.Entry(existingAudio, PLAYER_AUDIO.title(existingAudio)));
+                songs.add(new Playlist.Entry(uploaded.getAudioId(), title));
+                playlist = new Playlist(
+                    UUID.randomUUID(), player.getUUID(), playlistName, false, false, existingAudio, songs
+                );
+                updated = disc.copyWithCount(1);
+                PlaylistData.set(updated, playlist);
+                applyName(updated, disc, pending.name());
+            } else {
+                songs.add(new Playlist.Entry(uploaded.getAudioId(), title));
+                playlist = new Playlist(
+                    UUID.randomUUID(), player.getUUID(), playlistName, false, false,
+                    uploaded.getAudioId(), songs
+                );
+                updated = PLAYER_AUDIO.applyTrack(disc, playlist, uploaded.getAudioId());
+                if (updated == null) return null;
+                applyName(updated, disc, pending.name());
+            }
+        }
+        PlaylistManifest.write(player.level().getServer(), playlist);
+        return updated;
+    }
+
+    private static void finishPending(ServerPlayer player, BlockPos pos, CustomDiscMenu menu,
+                                      String message, int sound, boolean moveToOutput) {
+        CustomDiscMenu.Pending pending = menu.getPending();
+        boolean hadUpload = pending != null && pending.anyUpload();
+        String pendingNotice = pending == null ? "" : pending.notice();
         menu.setPending(null);
-
-        result(player, pos, true, "Custom disc ready — " + cost + " XP levels.", DiscResultPayload.SOUND_SUCCESS);
+        ItemStack disc = menu.getInput();
+        int songs = 0;
+        if (hadUpload && moveToOutput && !disc.isEmpty() && menu.getOutput().isEmpty()) {
+            Playlist playlist = PlaylistData.get(disc);
+            songs = playlist == null ? (isCustom(disc) ? 1 : 0) : playlist.songs().size();
+            menu.setInput(ItemStack.EMPTY);
+            menu.setOutput(disc.copyWithCount(1));
+        }
+        if (message == null || message.isBlank()) {
+            if (songs > 0) {
+                message = "Playlist ready — " + songs + " song" + (songs == 1 ? "" : "s") + ".";
+                if (!pendingNotice.isBlank()) message += " " + pendingNotice;
+            } else {
+                message = pendingNotice.isBlank() ? "Upload finished." : pendingNotice;
+            }
+        }
+        result(player, pos, sound != DiscResultPayload.SOUND_ERROR, message, sound);
     }
 
     private static void handleAction(ServerPlayer player, BlockPos pos, DiscActionPayload.Action action, String name) {
@@ -164,8 +315,7 @@ public final class AudioPlayerBridge {
             return;
         }
         if (action == DiscActionPayload.Action.CANCEL) {
-            menu.setPending(null);
-            result(player, pos, true, "Upload cancelled.", DiscResultPayload.SOUND_NONE);
+            finishPending(player, pos, menu, "Upload cancelled.", DiscResultPayload.SOUND_NONE, true);
             return;
         }
         if (!menu.getOutput().isEmpty()) {
@@ -207,6 +357,12 @@ public final class AudioPlayerBridge {
         ItemStack updated = disc.copyWithCount(1);
         updated.set(DataComponents.CUSTOM_NAME,
             Component.literal(desired).withStyle(style -> style.withItalic(false)));
+        Playlist playlist = PlaylistData.get(disc);
+        if (playlist != null) {
+            Playlist renamed = playlist.withName(desired);
+            PlaylistData.set(updated, renamed);
+            PlaylistManifest.write(player.level().getServer(), renamed);
+        }
 
         disc.shrink(1);
         menu.setInput(disc.isEmpty() ? ItemStack.EMPTY : disc);
@@ -227,6 +383,11 @@ public final class AudioPlayerBridge {
             result(player, pos, false, "Could not restore the disc.", DiscResultPayload.SOUND_ERROR);
             return;
         }
+        Playlist playlist = PlaylistData.get(disc);
+        if (playlist != null) {
+            PlaylistData.clear(updated);
+            PlaylistManifest.remove(server, playlist.id());
+        }
         updated.remove(DataComponents.CUSTOM_NAME);
 
         disc.shrink(1);
@@ -234,6 +395,17 @@ public final class AudioPlayerBridge {
         menu.setOutput(updated);
 
         result(player, pos, true, "Original disc restored.", DiscResultPayload.SOUND_SUCCESS);
+    }
+
+    private static String uploadedTitle(AudioFileMetadata metadata) {
+        String name = metadata.getFileName();
+        return name == null || name.isBlank() ? metadata.getAudioId().toString() : name;
+    }
+
+    private static String displayName(ItemStack disc, String desired) {
+        if (desired != null && !desired.isBlank()) return desired;
+        String name = disc.getHoverName().getString();
+        return name == null || name.isBlank() ? "Playlist" : name;
     }
 
     private static Set<UUID> knownUploads(ServerPlayer player) {
@@ -246,14 +418,11 @@ public final class AudioPlayerBridge {
         return known;
     }
 
-    private static AudioFileMetadata newestNewUpload(ServerPlayer player, CustomDiscMenu.Pending pending) {
-        AudioFileMetadata found = null;
+    private static List<AudioFileMetadata> newUploads(ServerPlayer player, CustomDiscMenu.Pending pending) {
+        List<AudioFileMetadata> found = new ArrayList<>();
         for (AudioFileMetadata metadata : AudioPlayerApi.instance().getAllMetadata()) {
-            if (!isOwner(metadata, player) || pending.isKnown(metadata.getAudioId())) {
-                continue;
-            }
-            if (found == null || created(metadata) >= created(found)) {
-                found = metadata;
+            if (isOwner(metadata, player) && !pending.isKnown(metadata.getAudioId())) {
+                found.add(metadata);
             }
         }
         return found;

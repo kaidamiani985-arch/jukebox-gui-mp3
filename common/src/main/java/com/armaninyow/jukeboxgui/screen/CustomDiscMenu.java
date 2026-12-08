@@ -156,9 +156,91 @@ public class CustomDiscMenu extends AbstractContainerMenu {
         }
     }
 
-    public record Pending(Set<UUID> knownUploads, String name, long startedAt) {
+    public static final class Pending {
+        private final Set<UUID> knownUploads;
+        private final String name;
+        private final long startedAt;
+        private boolean batch;
+        private boolean batchDone;
+        private boolean anyUpload;
+        private long lastNewAt;
+        private int expected = -1;
+        private int seen;
+        private String notice = "";
+
+        public Pending(Set<UUID> knownUploads, String name, long startedAt) {
+            this.knownUploads = knownUploads;
+            this.name = name;
+            this.startedAt = startedAt;
+            this.lastNewAt = startedAt;
+        }
+
+        public Set<UUID> knownUploads() {
+            return knownUploads;
+        }
+
+        public String name() {
+            return name;
+        }
+
+        public long startedAt() {
+            return startedAt;
+        }
+
         public boolean isKnown(UUID audioId) {
             return knownUploads.contains(audioId);
+        }
+
+        public void markBatch() {
+            batch = true;
+        }
+
+        public void markBatchDone(int expected) {
+            batch = true;
+            batchDone = true;
+            this.expected = expected;
+            lastNewAt = System.currentTimeMillis();
+        }
+
+        public boolean batchDone() {
+            return batchDone;
+        }
+
+        public boolean batch() {
+            return batch;
+        }
+
+        public boolean anyUpload() {
+            return anyUpload;
+        }
+
+        public void markUploadSeen() {
+            anyUpload = true;
+            lastNewAt = System.currentTimeMillis();
+        }
+
+        public long lastNewAt() {
+            return lastNewAt;
+        }
+
+        public int expected() {
+            return expected;
+        }
+
+        public int seen() {
+            return seen;
+        }
+
+        public void addSeen(int count) {
+            seen += Math.max(0, count);
+        }
+
+        public void setNotice(String value) {
+            notice = value == null ? "" : value;
+        }
+
+        public String notice() {
+            return notice;
         }
     }
 }

@@ -1,14 +1,22 @@
 package com.armaninyow.jukeboxgui;
 
+import com.armaninyow.jukeboxgui.network.ClientVersionPayload;
 import com.armaninyow.jukeboxgui.network.DiscActionPayload;
 import com.armaninyow.jukeboxgui.network.DiscResultPayload;
 import com.armaninyow.jukeboxgui.network.JukeboxGuiActionPacket;
 import com.armaninyow.jukeboxgui.network.JukeboxGuiPacket;
 import com.armaninyow.jukeboxgui.network.JukeboxGuiPausePacket;
 import com.armaninyow.jukeboxgui.network.JukeboxGuiRefreshPacket;
+import com.armaninyow.jukeboxgui.network.OpenPlaylistPayload;
+import com.armaninyow.jukeboxgui.network.PlaylistActionPayload;
+import com.armaninyow.jukeboxgui.network.PlaylistRefreshPayload;
+import com.armaninyow.jukeboxgui.network.PlaylistStatePayload;
+import com.armaninyow.jukeboxgui.network.PlaylistUploadPollPayload;
+import com.armaninyow.jukeboxgui.network.PlaylistUploadRequestPayload;
 import com.armaninyow.jukeboxgui.network.UploadPollPayload;
 import com.armaninyow.jukeboxgui.network.UploadRequestPayload;
 import com.armaninyow.jukeboxgui.network.UploadUrlPayload;
+import com.armaninyow.jukeboxgui.playlist.PlaylistManager;
 import com.armaninyow.jukeboxgui.screen.CustomDiscMenu;
 import com.armaninyow.jukeboxgui.screen.JukeboxScreenHandler;
 import net.fabricmc.api.EnvType;
@@ -16,6 +24,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -25,6 +34,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -42,9 +53,51 @@ import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.net.URI;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
+
 public class JukeboxGUI implements ModInitializer {
     public static final String MOD_ID = "jukeboxgui";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    public static final int PROTOCOL_VERSION = 3;
+    private static final String UPDATE_URL = "https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest";
+    private static final int COMPATIBILITY_DELAY_TICKS = 40;
+    private static final long NOTICE_INTERVAL_MS = 5L * 60L * 1000L;
+    private static final Map<UUID, Integer> COMPATIBILITY_CHECKS = new HashMap<>();
+    private static final Map<UUID, Integer> CLIENT_VERSIONS = new HashMap<>();
+    private static final Map<UUID, Long> NOTICE_TIMERS = new HashMap<>();
+
+    public static boolean hasJukeboxUi(ServerPlayer player) {
+        return ServerPlayNetworking.canSend(player, UploadUrlPayload.ID);
+    }
+
+    public static boolean canUsePlaylistUi(ServerPlayer player) {
+        return ServerPlayNetworking.canSend(player, PlaylistStatePayload.ID);
+    }
+
+    private static boolean isOutdatedClient(ServerPlayer player) {
+        Integer version = CLIENT_VERSIONS.get(player.getUUID());
+        if (version != null) {
+            return version < PROTOCOL_VERSION;
+        }
+        // Legacy Jukebox GUI clients do not send the version handshake.
+        return hasJukeboxUi(player);
+    }
+
+    private static void sendOutdatedClientNotice(ServerPlayer player) {
+        URI uri = URI.create(UPDATE_URL);
+        Component link = Component.literal("Download update").withStyle(style -> style
+            .withColor(ChatFormatting.GREEN)
+            .withUnderlined(true)
+            .withClickEvent(new ClickEvent.OpenUrl(uri)));
+        Component message = Component.literal("Your Jukebox GUI MP3 is outdated. Update here: ")
+            .append(link)
+            .append(Component.literal(" — " + UPDATE_URL));
+        player.sendSystemMessage(message);
+    }
 
     public static ExtendedMenuType<JukeboxScreenHandler, BlockPos> JUKEBOX_SCREEN_HANDLER;
     public static ExtendedMenuType<CustomDiscMenu, BlockPos> CUSTOM_DISC_MENU;
@@ -71,10 +124,70 @@ public class JukeboxGUI implements ModInitializer {
 
         JukeboxGuiPacket.registerServerPackets();
 
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            if (player != null) {
+                COMPATIBILITY_CHECKS.put(player.getUUID(), COMPATIBILITY_DELAY_TICKS);
+            }
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (COMPATIBILITY_CHECKS.isEmpty()) return;
+            Iterator<Map.Entry<UUID, Integer>> iterator = COMPATIBILITY_CHECKS.entrySet().iterator();
+            while (iterator.hasNext()) {
+                Map.Entry<UUID, Integer> entry = iterator.next();
+                int remaining = entry.getValue() - 1;
+                if (remaining > 0) {
+                    entry.setValue(remaining);
+                    continue;
+                }
+                iterator.remove();
+                ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+                if (player == null) continue;
+                boolean jukeboxUi = hasJukeboxUi(player);
+                boolean playlistUi = canUsePlaylistUi(player);
+                Integer protocol = CLIENT_VERSIONS.get(player.getUUID());
+                LOGGER.info("Client compatibility for {}: jukeboxUi={}, playlistUi={}, protocol={}",
+                    player.getName().getString(), jukeboxUi, playlistUi, protocol);
+                if (isOutdatedClient(player)) {
+                    sendOutdatedClientNotice(player);
+                    NOTICE_TIMERS.put(player.getUUID(), System.currentTimeMillis() + NOTICE_INTERVAL_MS);
+                } else {
+                    NOTICE_TIMERS.remove(player.getUUID());
+                }
+            }
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (NOTICE_TIMERS.isEmpty()) return;
+            long now = System.currentTimeMillis();
+            Iterator<Map.Entry<UUID, Long>> iterator = NOTICE_TIMERS.entrySet().iterator();
+            while (iterator.hasNext()) {
+                Map.Entry<UUID, Long> entry = iterator.next();
+                if (now < entry.getValue()) continue;
+                ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+                if (player == null) {
+                    iterator.remove();
+                    continue;
+                }
+                if (isOutdatedClient(player)) {
+                    sendOutdatedClientNotice(player);
+                    entry.setValue(now + NOTICE_INTERVAL_MS);
+                } else {
+                    iterator.remove();
+                }
+            }
+        });
+
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerPlayer player = handler.getPlayer();
-            if (player != null && player.containerMenu instanceof CustomDiscMenu menu) {
-                menu.returnItems(player, true);
+            if (player != null) {
+                COMPATIBILITY_CHECKS.remove(player.getUUID());
+                CLIENT_VERSIONS.remove(player.getUUID());
+                NOTICE_TIMERS.remove(player.getUUID());
+                if (player.containerMenu instanceof CustomDiscMenu menu) {
+                    menu.returnItems(player, true);
+                }
             }
         });
 
@@ -92,8 +205,15 @@ public class JukeboxGUI implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(UploadRequestPayload.ID, UploadRequestPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(UploadPollPayload.ID, UploadPollPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DiscActionPayload.ID, DiscActionPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(PlaylistActionPayload.ID, PlaylistActionPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(PlaylistRefreshPayload.ID, PlaylistRefreshPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(PlaylistUploadRequestPayload.ID, PlaylistUploadRequestPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(PlaylistUploadPollPayload.ID, PlaylistUploadPollPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ClientVersionPayload.ID, ClientVersionPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(UploadUrlPayload.ID, UploadUrlPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DiscResultPayload.ID, DiscResultPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(OpenPlaylistPayload.ID, OpenPlaylistPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PlaylistStatePayload.ID, PlaylistStatePayload.CODEC);
 
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER
             && FabricLoader.getInstance().isModLoaded("audioplayer")) {
@@ -105,6 +225,12 @@ public class JukeboxGUI implements ModInitializer {
                 LOGGER.error("Could not initialize the AudioPlayer bridge", exc);
             }
         }
+
+        ServerPlayNetworking.registerGlobalReceiver(ClientVersionPayload.ID, (payload, context) -> {
+            ServerPlayer player = context.player();
+            CLIENT_VERSIONS.put(player.getUUID(), payload.version());
+            COMPATIBILITY_CHECKS.put(player.getUUID(), 1);
+        });
 
         ServerPlayNetworking.registerGlobalReceiver(JukeboxGuiPausePacket.ID, (payload, context) -> {
             ServerPlayer player = context.player();
@@ -143,6 +269,7 @@ public class JukeboxGUI implements ModInitializer {
                     ItemStack disc = jukebox.getTheItem();
                     if (!disc.isEmpty()) {
                         ((com.armaninyow.jukeboxgui.IJukeboxSongPlayer) jukebox.getSongPlayer()).jukeboxgui$setPaused(false);
+                        PlaylistManager.stopAudio(jukebox);
                         jukebox.getSongPlayer().stop(world, world.getBlockState(pos));
                         jukebox.setTheItem(disc);
                         JukeboxGuiPacket.sendToClient(player, jukebox, pos);
@@ -151,6 +278,9 @@ public class JukeboxGUI implements ModInitializer {
                 case TOGGLE_PLAY -> {
                     if (!jukebox.getTheItem().isEmpty()) {
                         if (jukebox.getSongPlayer().isPlaying()) {
+                            ((com.armaninyow.jukeboxgui.IJukeboxSongPlayer) jukebox.getSongPlayer()).jukeboxgui$setPaused(false);
+                            PlaylistManager.stopAudio(jukebox);
+                            PlaylistManager.clearSession(pos);
                             jukebox.getSongPlayer().stop(world, world.getBlockState(pos));
                         } else {
                             ItemStack disc = jukebox.getTheItem();
@@ -195,7 +325,16 @@ public class JukeboxGUI implements ModInitializer {
             if (!(world.getBlockEntity(pos) instanceof JukeboxBlockEntity)) return InteractionResult.PASS;
 
             if (player instanceof ServerPlayer serverPlayer) {
-                if (!ServerPlayNetworking.canSend(serverPlayer, UploadUrlPayload.ID)) {
+                JukeboxBlockEntity jukebox = (JukeboxBlockEntity) world.getBlockEntity(pos);
+                boolean hasDisc = jukebox != null && !jukebox.getTheItem().isEmpty();
+                if (hasDisc) {
+                    if (!canUsePlaylistUi(serverPlayer)) {
+                        return InteractionResult.PASS;
+                    }
+                    ServerPlayNetworking.send(serverPlayer, new OpenPlaylistPayload(pos));
+                    return InteractionResult.SUCCESS;
+                }
+                if (!hasJukeboxUi(serverPlayer)) {
                     return InteractionResult.PASS;
                 }
 

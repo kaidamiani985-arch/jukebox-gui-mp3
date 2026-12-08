@@ -19,7 +19,7 @@ Then build with:
 ./gradlew :26.3:build
 ```
 
-The output is `26.3/build/libs/jukeboxgui-26.3-4.3.0-mp3.jar`.
+The output is `26.3/build/libs/jukeboxgui-26.3-4.4.0-playlist1.jar`.
 
 The released jar is already built and does not bundle AudioPlayer; the server
 installs AudioPlayer separately.
