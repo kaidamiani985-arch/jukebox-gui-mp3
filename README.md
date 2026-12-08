@@ -68,7 +68,7 @@ The server checks a protocol handshake shortly after login.
   release link.
 - The notice repeats every **5 minutes** while an outdated client stays
   connected.
-- Clients without the mod get a separate install notice every 5 minutes.
+- Clients without the mod are disconnected with clickable download and dependency links.
 - Old clients can still join, hear AudioPlayer discs, and use their old create
   screen. New playlist packets are not sent to clients that cannot use them.
 

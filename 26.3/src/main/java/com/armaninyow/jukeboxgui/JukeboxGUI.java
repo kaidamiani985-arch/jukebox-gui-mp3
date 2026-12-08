@@ -100,15 +100,17 @@ public class JukeboxGUI implements ModInitializer {
         return !CLIENT_VERSIONS.containsKey(player.getUUID()) && !hasJukeboxUi(player);
     }
 
-    private static void sendInstallNotice(ServerPlayer player) {
-        Component message = Component.literal("To use Jukebox GUI MP3 on this server, install these client mods:\n")
-            .append(downloadLink("Jukebox GUI MP3", UPDATE_URL))
+    private static void disconnectMissingClient(ServerPlayer player) {
+        Component message = Component.literal("Jukebox GUI MP3 is required to join this server.\n\nDownload it here: ")
+            .append(downloadLink("GitHub Releases", UPDATE_URL))
+            .append(Component.literal("\n" + UPDATE_URL))
+            .append(Component.literal("\n\nRequired client dependencies:"))
             .append(Component.literal("\n"))
             .append(downloadLink("Simple Voice Chat 2.6.27+26.3", VOICE_CHAT_URL))
             .append(Component.literal("\n"))
             .append(downloadLink("Fabric API 0.167.0+26.3", FABRIC_API_URL))
-            .append(Component.literal("\nAudioPlayer is server-side; you do not need it on your client."));
-        player.sendSystemMessage(message);
+            .append(Component.literal("\n\nAudioPlayer is installed on the server; you do not need it on your client."));
+        player.connection.disconnect(message);
     }
 
     private static void sendOutdatedClientNotice(ServerPlayer player) {
@@ -181,8 +183,7 @@ public class JukeboxGUI implements ModInitializer {
                     sendOutdatedClientNotice(player);
                     NOTICE_TIMERS.put(player.getUUID(), System.currentTimeMillis() + NOTICE_INTERVAL_MS);
                 } else if (needsClientInstall(player)) {
-                    sendInstallNotice(player);
-                    NOTICE_TIMERS.put(player.getUUID(), System.currentTimeMillis() + NOTICE_INTERVAL_MS);
+                    disconnectMissingClient(player);
                 } else {
                     NOTICE_TIMERS.remove(player.getUUID());
                 }
@@ -205,8 +206,8 @@ public class JukeboxGUI implements ModInitializer {
                     sendOutdatedClientNotice(player);
                     entry.setValue(now + NOTICE_INTERVAL_MS);
                 } else if (needsClientInstall(player)) {
-                    sendInstallNotice(player);
-                    entry.setValue(now + NOTICE_INTERVAL_MS);
+                    disconnectMissingClient(player);
+                    iterator.remove();
                 } else {
                     iterator.remove();
                 }
