@@ -87,6 +87,23 @@ public class JukeboxGUI implements ModInitializer {
         return hasJukeboxUi(player);
     }
 
+    private static boolean needsClientInstall(ServerPlayer player) {
+        return !CLIENT_VERSIONS.containsKey(player.getUUID()) && !hasJukeboxUi(player);
+    }
+
+    private static void sendInstallNotice(ServerPlayer player) {
+        URI uri = URI.create(UPDATE_URL);
+        Component link = Component.literal("Download mod").withStyle(style -> style
+            .withColor(ChatFormatting.GREEN)
+            .withUnderlined(true)
+            .withClickEvent(new ClickEvent.OpenUrl(uri)));
+        Component message = Component.literal(
+                "This server uses Jukebox GUI MP3 for custom music discs. Install the client mod to use the playlist screen and hear custom discs: ")
+            .append(link)
+            .append(Component.literal(" — " + UPDATE_URL));
+        player.sendSystemMessage(message);
+    }
+
     private static void sendOutdatedClientNotice(ServerPlayer player) {
         URI uri = URI.create(UPDATE_URL);
         Component link = Component.literal("Download update").withStyle(style -> style
@@ -152,6 +169,9 @@ public class JukeboxGUI implements ModInitializer {
                 if (isOutdatedClient(player)) {
                     sendOutdatedClientNotice(player);
                     NOTICE_TIMERS.put(player.getUUID(), System.currentTimeMillis() + NOTICE_INTERVAL_MS);
+                } else if (needsClientInstall(player)) {
+                    sendInstallNotice(player);
+                    NOTICE_TIMERS.put(player.getUUID(), System.currentTimeMillis() + NOTICE_INTERVAL_MS);
                 } else {
                     NOTICE_TIMERS.remove(player.getUUID());
                 }
@@ -172,6 +192,9 @@ public class JukeboxGUI implements ModInitializer {
                 }
                 if (isOutdatedClient(player)) {
                     sendOutdatedClientNotice(player);
+                    entry.setValue(now + NOTICE_INTERVAL_MS);
+                } else if (needsClientInstall(player)) {
+                    sendInstallNotice(player);
                     entry.setValue(now + NOTICE_INTERVAL_MS);
                 } else {
                     iterator.remove();
