@@ -64,6 +64,8 @@ public class JukeboxGUI implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static final int PROTOCOL_VERSION = 3;
     private static final String UPDATE_URL = "https://github.com/kaidamiani985-arch/jukebox-gui-mp3/releases/latest";
+    private static final String VOICE_CHAT_URL = "https://modrinth.com/plugin/simple-voice-chat/version/fabric-2.6.27+26.3";
+    private static final String FABRIC_API_URL = "https://modrinth.com/mod/fabric-api/version/0.167.0+26.3";
     private static final int COMPATIBILITY_DELAY_TICKS = 40;
     private static final long NOTICE_INTERVAL_MS = 5L * 60L * 1000L;
     private static final Map<UUID, Integer> COMPATIBILITY_CHECKS = new HashMap<>();
@@ -87,20 +89,25 @@ public class JukeboxGUI implements ModInitializer {
         return hasJukeboxUi(player);
     }
 
+    private static Component downloadLink(String label, String url) {
+        return Component.literal(label).withStyle(style -> style
+            .withColor(ChatFormatting.GREEN)
+            .withUnderlined(true)
+            .withClickEvent(new ClickEvent.OpenUrl(URI.create(url))));
+    }
+
     private static boolean needsClientInstall(ServerPlayer player) {
         return !CLIENT_VERSIONS.containsKey(player.getUUID()) && !hasJukeboxUi(player);
     }
 
     private static void sendInstallNotice(ServerPlayer player) {
-        URI uri = URI.create(UPDATE_URL);
-        Component link = Component.literal("Download mod").withStyle(style -> style
-            .withColor(ChatFormatting.GREEN)
-            .withUnderlined(true)
-            .withClickEvent(new ClickEvent.OpenUrl(uri)));
-        Component message = Component.literal(
-                "This server uses Jukebox GUI MP3 for custom music discs. Install the client mod to use the playlist screen and hear custom discs: ")
-            .append(link)
-            .append(Component.literal(" — " + UPDATE_URL));
+        Component message = Component.literal("To use Jukebox GUI MP3 on this server, install these client mods:\n")
+            .append(downloadLink("Jukebox GUI MP3", UPDATE_URL))
+            .append(Component.literal("\n"))
+            .append(downloadLink("Simple Voice Chat 2.6.27+26.3", VOICE_CHAT_URL))
+            .append(Component.literal("\n"))
+            .append(downloadLink("Fabric API 0.167.0+26.3", FABRIC_API_URL))
+            .append(Component.literal("\nAudioPlayer is server-side; you do not need it on your client."));
         player.sendSystemMessage(message);
     }
 
@@ -112,7 +119,11 @@ public class JukeboxGUI implements ModInitializer {
             .withClickEvent(new ClickEvent.OpenUrl(uri)));
         Component message = Component.literal("Your Jukebox GUI MP3 is outdated. Update here: ")
             .append(link)
-            .append(Component.literal(" — " + UPDATE_URL));
+            .append(Component.literal(" — " + UPDATE_URL))
+            .append(Component.literal("\nRequired client mods: "))
+            .append(downloadLink("Simple Voice Chat", VOICE_CHAT_URL))
+            .append(Component.literal(" · "))
+            .append(downloadLink("Fabric API", FABRIC_API_URL));
         player.sendSystemMessage(message);
     }
 
